@@ -26,6 +26,26 @@ static const std::array<GuitarPreset, 6> kPresets = {{
     { "Muted chop",     1, 0.40f, 0.18f,  0.78f, 0.76f }
 }};
 
+static juce::File resolveSampleFile(const juce::String& relativeSubpath)
+{
+    const juce::String rel = relativeSubpath.replace("/", "\\");
+    const std::array<juce::File, 4> roots = {{
+        juce::File("C:\\ProgramData\\MELOBOYZ"),
+        juce::File("C:\\Program Files (x86)\\MELOBOYZ"),
+        juce::File("C:\\Program Files\\MELOBOYZ"),
+        juce::File::getSpecialLocation(juce::File::commonApplicationDataDirectory).getChildFile("MELOBOYZ")
+    }};
+
+    for (const auto& root : roots)
+    {
+        juce::File candidate = root.getChildFile(rel);
+        if (candidate.existsAsFile())
+            return candidate;
+    }
+
+    return roots[0].getChildFile(rel);
+}
+
 class AfroGuitarAudioProcessor : public juce::AudioProcessor
 {
 public:
@@ -53,8 +73,8 @@ public:
     AfroGuitarAudioProcessor()
         : AudioProcessor(BusesProperties().withOutput("Output", juce::AudioChannelSet::stereo(), true)),
           apvts(*this, nullptr, "PARAMS", createParameterLayout()),
-          electricInst("Electric Clean", juce::File("C:\\ProgramData\\MELOBOYZ\\EGuitarFSBS\\EGuitarFSBS-clean bridge 20260807.sfz")),
-          nylonInst("Nylon Classical", juce::File("C:\\ProgramData\\MELOBOYZ\\MDM_Classical\\MDM Classical Guitar v1.01.sfz"))
+          electricInst("Electric Clean", resolveSampleFile("EGuitarFSBS\\EGuitarFSBS-clean bridge 20260807.sfz")),
+          nylonInst("Nylon Classical", resolveSampleFile("MDM_Classical\\MDM Classical Guitar v1.01.sfz"))
     {
         formatManager.registerBasicFormats();
         reloadSamples();
@@ -63,6 +83,8 @@ public:
 
     void reloadSamples()
     {
+        electricInst = SfzInstrument("Electric Clean", resolveSampleFile("EGuitarFSBS\\EGuitarFSBS-clean bridge 20260807.sfz"));
+        nylonInst = SfzInstrument("Nylon Classical", resolveSampleFile("MDM_Classical\\MDM Classical Guitar v1.01.sfz"));
         electricInst.load(formatManager);
         nylonInst.load(formatManager);
     }
@@ -142,8 +164,8 @@ public:
     {
         const auto& activeInst = isElectricSelected() ? electricInst : nylonInst;
         if (activeInst.hasLoadedSamples())
-            return activeInst.name + " (" + juce::String(activeInst.loadedCount) + " samples)";
-        return activeInst.name + " (Synth fallback -> C:\\ProgramData\\MELOBOYZ)";
+            return activeInst.name + " : " + juce::String(activeInst.loadedCount) + " samples charges";
+        return activeInst.name + " : mode synthe (MELOBOYZ)";
     }
 
     void prepareToPlay(double sampleRate, int) override
@@ -727,6 +749,18 @@ public:
         presetLabel.setFont(juce::FontOptions(13.0f, juce::Font::bold));
         addAndMakeVisible(presetLabel);
 
+        reloadBtn.setButtonText("Reload");
+        reloadBtn.onClick = [this] {
+            proc.reloadSamples();
+            updateStatusLabel();
+        };
+        addAndMakeVisible(reloadBtn);
+
+        statusLabel.setJustificationType(juce::Justification::centredRight);
+        statusLabel.setColour(juce::Label::textColourId, juce::Colour(0xffbfa6f0));
+        statusLabel.setFont(juce::FontOptions(11.0f));
+        addAndMakeVisible(statusLabel);
+
         addAndMakeVisible(brightnessKnob);
         addAndMakeVisible(sustainKnob);
         addAndMakeVisible(palmMuteKnob);
@@ -735,6 +769,7 @@ public:
         addAndMakeVisible(keyboard);
 
         updatePresetLabel();
+        updateStatusLabel();
         startTimerHz(24);
     }
 
@@ -789,6 +824,9 @@ public:
         presetLabel.setBounds(54, 23, 118, 24);
         nextPresetBtn.setBounds(174, 23, 24, 24);
 
+        reloadBtn.setBounds(24, 54, 72, 22);
+        statusLabel.setBounds(104, 54, getWidth() - 128, 22);
+
         const int panelX = 24;
         const int panelY = 286;
         const int panelW = getWidth() - 48;
@@ -810,6 +848,7 @@ private:
     void timerCallback() override
     {
         outMeter.setLevel(proc.getOutputMeterLevel());
+        updateStatusLabel();
         brightnessKnob.repaint();
         sustainKnob.repaint();
         palmMuteKnob.repaint();
@@ -822,12 +861,19 @@ private:
         presetLabel.setText(proc.getCurrentPresetName(), juce::dontSendNotification);
     }
 
+    void updateStatusLabel()
+    {
+        statusLabel.setText(proc.getStatusSummary(), juce::dontSendNotification);
+    }
+
     AfroGuitarAudioProcessor& proc;
     std::unique_ptr<juce::Drawable> guitarDrawable;
 
     juce::TextButton prevPresetBtn;
     juce::Label presetLabel;
     juce::TextButton nextPresetBtn;
+    juce::TextButton reloadBtn;
+    juce::Label statusLabel;
 
     NeonKnob brightnessKnob;
     NeonKnob sustainKnob;
