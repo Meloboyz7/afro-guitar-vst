@@ -749,7 +749,7 @@ public:
 
         juce::ColourGradient glow(juce::Colour(0x558a3ffc), b.getCentreX(), 185.0f,
                                  juce::Colours::transparentBlack, b.getCentreX(), 185.0f, true);
-        glow.addColorStop(0.5f, juce::Colour(0x224f1fa8));
+        glow.addColour(0.5f, juce::Colour(0x224f1fa8));
         g.setGradientFill(glow);
         g.fillRect(0.0f, 65.0f, b.getWidth(), 230.0f);
 
