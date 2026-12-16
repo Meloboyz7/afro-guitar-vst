@@ -199,7 +199,6 @@ public:
         const float volAmt = getVolumeVal();
         const bool sustainHold = isSustainActive();
 
-        // Cutoff blends brightness (high frequencies) and palm mute (low-pass damping)
         const double brightHz = 500.0 + std::pow((double)bright, 1.5) * 11500.0;
         const double pmHz = 280.0 + (1.0 - (double)pmAmt) * 6200.0;
         const double cutoffHz = juce::jlimit(220.0, 14000.0, brightHz * (1.0 - 0.65 * pmAmt) + pmHz * (0.65 * pmAmt));
@@ -457,7 +456,6 @@ public:
         const float radius = juce::jmin(knobArea.getWidth(), knobArea.getHeight()) * 0.36f;
         const auto center = knobArea.getCentre();
 
-        // Outer ticks
         const int numTicks = 21;
         const float startAngle = juce::MathConstants<float>::pi * 0.75f;
         const float endAngle = juce::MathConstants<float>::pi * 2.25f;
@@ -474,7 +472,6 @@ public:
                        center.x + std::cos(ang) * r2, center.y + std::sin(ang) * r2, 1.5f);
         }
 
-        // Knob body
         juce::ColourGradient grad(juce::Colour(0xff3c2466), center.x, center.y - radius,
                                juce::Colour(0xff140926), center.x, center.y + radius, false);
         g.setGradientFill(grad);
@@ -483,14 +480,12 @@ public:
         g.setColour(juce::Colour(0xffc294ff));
         g.drawEllipse(center.x - radius, center.y - radius, radius * 2.0f, radius * 2.0f, 2.0f);
 
-        // Pointer
         float pointerAngle = startAngle + val * (endAngle - startAngle);
         float px = center.x + std::cos(pointerAngle) * (radius * 0.78f);
         float py = center.y + std::sin(pointerAngle) * (radius * 0.78f);
         g.setColour(juce::Colours::white);
         g.drawLine(center.x, center.y, px, py, 2.5f);
 
-        // Title & numeric value
         g.setColour(juce::Colour(0xffe7dbff));
         g.setFont(juce::FontOptions(11.5f, juce::Font::bold));
         g.drawText(title, 0, (int)(bounds.getBottom() - labelHeight - valHeight), getWidth(), (int)valHeight, juce::Justification::centred);
@@ -502,7 +497,7 @@ public:
 
     void mouseDown(const juce::MouseEvent& e) override
     {
-        dragStartY = (float)e.y;
+        dragStartY = (float)e.position.y;
         dragStartVal = getValue();
         if (param != nullptr)
             param->beginChangeGesture();
@@ -510,7 +505,7 @@ public:
 
     void mouseDrag(const juce::MouseEvent& e) override
     {
-        float delta = (dragStartY - (float)e.y) / 140.0f;
+        float delta = (dragStartY - (float)e.position.y) / 140.0f;
         setValue(juce::jlimit(0.0f, 1.0f, dragStartVal + delta));
     }
 
@@ -594,7 +589,7 @@ public:
     void paint(juce::Graphics& g) override
     {
         auto b = getLocalBounds().toFloat();
-        const int numWhiteKeys = 21; // C3 to A5
+        const int numWhiteKeys = 21;
         const float wkWidth = b.getWidth() / numWhiteKeys;
 
         int whiteIndex = 0;
@@ -716,7 +711,8 @@ public:
     {
         setSize(760, 480);
 
-        guitarDrawable = juce::Drawable::createFromSVG(*juce::XmlDocument::parse(kGuitarSvg));
+        if (auto xml = juce::XmlDocument::parse(kGuitarSvg))
+            guitarDrawable = juce::Drawable::createFromSVG(*xml);
 
         prevPresetBtn.setButtonText("<");
         prevPresetBtn.onClick = [this] { proc.prevPreset(); updatePresetLabel(); repaint(); };
@@ -751,14 +747,12 @@ public:
         g.setGradientFill(bg);
         g.fillAll();
 
-        // Subtle radial glow behind guitar
         juce::ColourGradient glow(juce::Colour(0x558a3ffc), b.getCentreX(), 185.0f,
                                  juce::Colours::transparentBlack, b.getCentreX(), 185.0f, true);
         glow.addColorStop(0.5f, juce::Colour(0x224f1fa8));
         g.setGradientFill(glow);
         g.fillRect(0.0f, 65.0f, b.getWidth(), 230.0f);
 
-        // Header brand title
         g.setColour(juce::Colour(0xfff5efff));
         g.setFont(juce::FontOptions(28.0f, juce::Font::bold));
         g.drawText("M E L O B O Y Z", 0, 12, getWidth(), 34, juce::Justification::centred);
@@ -767,25 +761,21 @@ public:
         g.setFont(juce::FontOptions(11.5f, juce::Font::bold));
         g.drawText("A F R O   G U I T A R", 0, 42, getWidth(), 18, juce::Justification::centred);
 
-        // Preset selector box
         g.setColour(juce::Colour(0xff170a2e));
         g.fillRoundedRectangle(24.0f, 20.0f, 178.0f, 30.0f, 6.0f);
         g.setColour(juce::Colour(0xff5b3a8a));
         g.drawRoundedRectangle(24.0f, 20.0f, 178.0f, 30.0f, 6.0f, 1.0f);
 
-        // Badge VST3 64-BIT
         g.setColour(juce::Colour(0xff170a2e));
         g.fillRoundedRectangle((float)getWidth() - 134.0f, 20.0f, 110.0f, 26.0f, 6.0f);
         g.setColour(juce::Colour(0xff9c78d4));
         g.setFont(juce::FontOptions(10.5f, juce::Font::bold));
         g.drawText("VST3 64-BIT", getWidth() - 134, 20, 110, 26, juce::Justification::centred);
 
-        // Guitar SVG
         if (guitarDrawable != nullptr)
             guitarDrawable->drawWithin(g, juce::Rectangle<float>(36.0f, 66.0f, (float)getWidth() - 72.0f, 212.0f),
                                        juce::RectanglePlacement::centred, 1.0f);
 
-        // Control panel container
         auto panel = juce::Rectangle<float>(24.0f, 286.0f, (float)getWidth() - 48.0f, 122.0f);
         g.setColour(juce::Colour(0xaa15082b));
         g.fillRoundedRectangle(panel, 12.0f);
@@ -808,11 +798,9 @@ public:
         const int knobsW = panelW - meterW - 16;
         const int knobW = knobsW / 4;
 
+        juce::Component* knobs[4] = { &brightnessKnob, &sustainKnob, &palmMuteKnob, &volumeKnob };
         for (int i = 0; i < 4; ++i)
-        {
-            juce::Component* knobs[4] = { &brightnessKnob, &sustainKnob, &palmMuteKnob, &volumeKnob };
             knobs[i]->setBounds(panelX + 8 + i * knobW, panelY + 8, knobW, panelH - 16);
-        }
 
         outMeter.setBounds(panelX + panelW - meterW - 6, panelY + 10, meterW, panelH - 20);
         keyboard.setBounds(24, 416, getWidth() - 48, 52);
