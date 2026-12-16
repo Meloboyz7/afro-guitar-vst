@@ -17,10 +17,17 @@ juce_add_plugin(AfroGuitar
   FORMATS VST3
   PRODUCT_NAME "Afro Guitar")
 
-target_sources(AfroGuitar PRIVATE Source/Plugin.cpp)
+target_sources(AfroGuitar PRIVATE
+  Source/Plugin.cpp
+  Source/SfzEngine.h
+  Source/GuitarSvg.h)
 
 target_compile_definitions(AfroGuitar PUBLIC
-  JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0)
+  JUCE_WEB_BROWSER=0
+  JUCE_USE_CURL=0
+  JUCE_VST3_CAN_REPLACE_VST2=0
+  JUCE_USE_FLAC=1
+  JUCE_USE_WAV=1)
 
 target_link_libraries(AfroGuitar
   PRIVATE juce::juce_audio_utils
