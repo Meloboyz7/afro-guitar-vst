@@ -46,7 +46,7 @@ public:
     {
         juce::AudioProcessorValueTreeState::ParameterLayout l;
         l.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{"bright", 1}, "Brightness", 0.5f, 1.0f, 0.85f));
-        l.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{"sustain", 1}, "Sustain", 0.990f, 0.9995f, 0.997f));
+        l.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{"sustain", 1}, "Sustain", 0.0f, 1.0f, 0.74f));
         l.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{"mute", 1}, "Palm Mute", 0.0f, 1.0f, 0.0f));
         l.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{"volume", 1}, "Volume", 0.0f, 1.0f, 0.7f));
         return l;
@@ -63,7 +63,8 @@ public:
         keyboardState.processNextMidiBuffer(midi, 0, n, true);
 
         float bright = *params.getRawParameterValue("bright");
-        float sus = *params.getRawParameterValue("sustain");
+        float susKnob = *params.getRawParameterValue("sustain");
+        float sus = 0.990f + 0.0095f * susKnob;
         float mute = *params.getRawParameterValue("mute");
         float vol = *params.getRawParameterValue("volume");
         float effBright = bright + mute * (0.5f - bright);
@@ -208,7 +209,7 @@ public:
         setSize(900, 640);
 
         setupKnob(kBright, "BRIGHTNESS", "bright", 2);
-        setupKnob(kSustain, "SUSTAIN", "sustain", 3);
+        setupKnob(kSustain, "SUSTAIN", "sustain", 2);
         setupKnob(kMute, "PALM MUTE", "mute", 2);
         setupKnob(kVolume, "VOLUME", "volume", 2);
 
